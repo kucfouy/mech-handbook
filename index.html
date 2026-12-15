@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>個人機械設計便覽</title>
+
+  <!-- iOS PWA 全螢幕關鍵設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="機械便覽" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.15);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: calc(env(safe-area-inset-top) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 78px);
+    }
+    header {
+      padding: 0 16px 12px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 18px; margin: 0; letter-spacing: 0.5px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .container { padding: 14px 16px; max-width: 640px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+    .size-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .pill {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 10px 0;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 15px;
+    }
+    .spec-row:last-child { border-bottom: none; }
+    .spec-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    textarea, input, select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    textarea { min-height: 76px; resize: vertical; font-family: inherit; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .preset-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .fit-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+    }
+    .fit-type { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--card-border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 12px 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>機械設計便覽</h1>
+    <span class="badge" id="net-status">離線就緒</span>
+  </header>
+
+  <div class="container">
+    <!-- 分頁 1：緊固件與沉頭孔 -->
+    <section id="tab-fastener" class="section active">
+      <div class="card">
+        <div class="card-title"><span>選擇公制粗牙規格 (JIS B 1176)</span><span id="f-pitch">P = 1.25</span></div>
+        <div class="size-pills" id="size-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>內六角沉頭孔剖面示意</span><span>單位: mm</span></div>
+        <svg viewBox="0 0 320 135" width="100%" height="135">
+          <!-- 工件剖面 -->
+          <path d="M20,25 H105 V68 H130 V120 H20 Z" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M300,25 H215 V68 H190 V120 H300 Z" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+          <!-- 中心線 -->
+          <line x1="160" y1="10" x2="160" y2="128" stroke="#38bdf8" stroke-dasharray="6 4" stroke-width="1.2"/>
+          <!-- 沉頭孔徑 D -->
+          <line x1="105" y1="16" x2="215" y2="16" stroke="#fbbf24" stroke-width="1.5"/>
+          <text id="svg-cb-d" x="160" y="12" fill="#fbbf24" font-size="11" text-anchor="middle" font-weight="bold">D = Ø14.0</text>
+          <!-- 沉頭深度 H -->
+          <line x1="226" y1="25" x2="226" y2="68" stroke="#34d399" stroke-width="1.5"/>
+          <text id="svg-cb-h" x="232" y="50" fill="#34d399" font-size="11" font-weight="bold">H = 8.6</text>
+          <!-- 貫穿孔 dh -->
+          <line x1="130" y1="104" x2="190" y2="104" stroke="#38bdf8" stroke-width="1.5"/>
+          <text id="svg-thru" x="160" y="99" fill="#38bdf8" font-size="11" text-anchor="middle" font-weight="bold">dh = Ø9.0</text>
+        </svg>
+
+        <div class="spec-row"><span>攻牙建議底孔徑 (Drill)</span><span class="spec-val" id="val-tap">Ø 6.80 mm</span></div>
+        <div class="spec-row"><span>建議貫穿孔徑 (Clearance)</span><span class="spec-val" id="val-thru">Ø 9.00 mm</span></div>
+        <div class="spec-row"><span>沉頭孔徑 × 深度 (D × H)</span><span class="spec-val" id="val-cb">Ø14.0 × 8.6 mm</span></div>
+        <div class="spec-row"><span>內六角扳手對邊寬度 (S)</span><span class="spec-val" id="val-hex">6.00 mm</span></div>
+        <div class="spec-row"><span>12.9級 參考鎖付扭力</span><span class="spec-val" id="val-torque">40.0 N·m</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>個人現場調機筆記 (自動儲存於本機)</span><span id="note-saved">已儲存</span></div>
+        <textarea id="fastener-note" placeholder="輸入此規格的加工經驗，例如：SUS304 攻牙改用 Ø6.9 底孔 + 含硫切削油..."></textarea>
+      </div>
+    </section>
+
+    <!-- 分頁 2：ISO 286 軸孔公差計算 -->
+    <section id="tab-tolerance" class="section">
+      <div class="card">
+        <div class="card-title"><span>ISO 286 軸孔配合計算器</span><span>範圍 3–120 mm</span></div>
+        <label style="font-size:13px;color:var(--muted);">基本尺寸 (mm)</label>
+        <input type="number" id="tol-dia" value="25" min="3.1" max="120" step="0.1" />
+        <div class="preset-row">
+          <button class="mini-btn" onclick="setDia(10)">Ø10</button>
+          <button class="mini-btn" onclick="setDia(15)">Ø15</button>
+          <button class="mini-btn" onclick="setDia(20)">Ø20</button>
+          <button class="mini-btn" onclick="setDia(25)">Ø25</button>
+          <button class="mini-btn" onclick="setDia(30)">Ø30</button>
+          <button class="mini-btn" onclick="setDia(40)">Ø40</button>
+          <button class="mini-btn" onclick="setDia(50)">Ø50</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label style="font-size:13px;color:var(--muted);">孔公差帶 (Hole)</label>
+            <select id="hole-band">
+              <option value="H7" selected>H7 (精密基準孔)</option>
+              <option value="H8">H8 (一般基準孔)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--muted);">軸公差帶 (Shaft)</label>
+            <select id="shaft-band">
+              <option value="f7">f7 (一般滑動轉動)</option>
+              <option value="g6" selected>g6 (精密滑動定位)</option>
+              <option value="h6">h6 (無間隙滑動/基準軸)</option>
+              <option value="k6">k6 (過渡配合/鍵定位)</option>
+              <option value="m6">m6 (緊過渡配合)</option>
+              <option value="p6">p6 (輕壓入干涉配合)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fit-box">
+          <div class="fit-type" id="fit-result-type">餘隙配合 (Clearance Fit)</div>
+          <div class="spec-row"><span>孔上下偏差</span><span class="spec-val" id="hole-dev">+0.021 / 0.000 mm</span></div>
+          <div class="spec-row"><span>軸上下偏差</span><span class="spec-val" id="shaft-dev">-0.007 / -0.020 mm</span></div>
+          <div class="spec-row"><span>最大餘隙 / 最小干涉</span><span class="spec-val" id="fit-max">+0.041 mm</span></div>
+          <div class="spec-row"><span>最小餘隙 / 最大干涉</span><span class="spec-val" id="fit-min">+0.007 mm</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：切削轉速與進給 -->
+    <section id="tab-cutting" class="section">
+      <div class="card">
+        <div class="card-title"><span>CNC 銑削轉速與進給計算</span><span>N = 1000Vc / πD</span></div>
+        <div class="preset-row" style="margin-bottom:10px;">
+          <button class="mini-btn" onclick="setMat(120, 0.05)">S45C 碳鋼 (Vc 120)</button>
+          <button class="mini-btn" onclick="setMat(75, 0.04)">SUS304 不鏽鋼 (Vc 75)</button>
+          <button class="mini-btn" onclick="setMat(280, 0.08)">AL6061 鋁合金 (Vc 280)</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label style="font-size:13px;color:var(--muted);">刀具直徑 D (mm)</label>
+            <input type="number" id="cut-d" value="10" step="0.5" />
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--muted);">切削線速度 Vc (m/min)</label>
+            <input type="number" id="cut-vc" value="120" step="5" />
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--muted);">刀具刃數 z (刃)</label>
+            <input type="number" id="cut-z" value="4" min="1" max="12" />
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--muted);">每刃進給 fz (mm/tooth)</label>
+            <input type="number" id="cut-fz" value="0.05" step="0.01" />
+          </div>
+        </div>
+
+        <div class="fit-box">
+          <div class="spec-row"><span>建議主軸轉速 (S)</span><span class="spec-val" id="res-rpm">3,820 RPM</span></div>
+          <div class="spec-row"><span>建議切削進給 (F)</span><span class="spec-val" id="res-feed">764 mm/min</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav>
+    <button class="active" onclick="switchTab('fastener', this)">螺紋與沉頭孔</button>
+    <button onclick="switchTab('tolerance', this)">ISO 公差計算</button>
+    <button onclick="switchTab('cutting', this)">轉速與進給</button>
+  </nav>
+
+  <script>
+    // 1. 註冊離線 Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+    window.addEventListener('online', () => document.getElementById('net-status').textContent = '已連線');
+    window.addEventListener('offline', () => document.getElementById('net-status').textContent = '離線模式');
+
+    // 2. 緊固件資料庫 (可依需求自行擴充)
+    const FASTENERS = [
+      { size: 'M3',  pitch: '0.50', tap: '2.50', thru: '3.40',  cbD: '6.5',  cbH: '3.3',  hex: '2.50', torque: '2.1' },
+      { size: 'M4',  pitch: '0.70', tap: '3.30', thru: '4.50',  cbD: '8.0',  cbH: '4.4',  hex: '3.00', torque: '4.9' },
+      { size: 'M5',  pitch: '0.80', tap: '4.20', thru: '5.50',  cbD: '9.5',  cbH: '5.4',  hex: '4.00', torque: '9.7' },
+      { size: 'M6',  pitch: '1.00', tap: '5.00', thru: '6.60',  cbD: '11.0', cbH: '6.5',  hex: '5.00', torque: '16.5' },
+      { size: 'M8',  pitch: '1.25', tap: '6.80', thru: '9.00',  cbD: '14.0', cbH: '8.6',  hex: '6.00', torque: '40.0' },
+      { size: 'M10', pitch: '1.50', tap: '8.50', thru: '11.00', cbD: '17.5', cbH: '10.8', hex: '8.00', torque: '81.0' },
+      { size: 'M12', pitch: '1.75', tap: '10.20',thru: '13.50', cbD: '20.0', cbH: '13.0', hex: '10.00',torque: '140.0' },
+      { size: 'M16', pitch: '2.00', tap: '14.00',thru: '17.50', cbD: '26.0', cbH: '17.5', hex: '14.00',torque: '345.0' }
+    ];
+    let currentSize = 'M8';
+
+    function renderFastenerGrid() {
+      const grid = document.getElementById('size-grid');
+      grid.innerHTML = FASTENERS.map(f =>
+        `<button class="pill ${f.size === currentSize ? 'active' : ''}" onclick="selectFastener('${f.size}')">${f.size}</button>`
+      ).join('');
+    }
+
+    function selectFastener(size) {
+      currentSize = size;
+      const item = FASTENERS.find(f => f.size === size);
+      document.getElementById('f-pitch').textContent = `P = ${item.pitch} mm`;
+      document.getElementById('val-tap').textContent = `Ø ${item.tap} mm`;
+      document.getElementById('val-thru').textContent = `Ø ${item.thru} mm`;
+      document.getElementById('val-cb').textContent = `Ø${item.cbD} × ${item.cbH} mm`;
+      document.getElementById('val-hex').textContent = `${item.hex} mm`;
+      document.getElementById('val-torque').textContent = `${item.torque} N·m`;
+      document.getElementById('svg-cb-d').textContent = `D = Ø${item.cbD}`;
+      document.getElementById('svg-cb-h').textContent = `H = ${item.cbH}`;
+      document.getElementById('svg-thru').textContent = `dh = Ø${item.thru}`;
+      document.getElementById('fastener-note').value = localStorage.getItem('note_' + size) || '';
+      renderFastenerGrid();
+    }
+
+    document.getElementById('fastener-note').addEventListener('input', (e) => {
+      localStorage.setItem('note_' + currentSize, e.target.value);
+      const badge = document.getElementById('note-saved');
+      badge.textContent = '已自動儲存';
+    });
+
+    // 3. ISO 286 公差表 (單位: µm)
+    const ISO_TABLE = [
+      { max: 6,   IT6: 8,  IT7: 12, IT8: 18, f: -10, g: -4,  h: 0, k: 1, m: 4,  p: 12 },
+      { max: 10,  IT6: 9,  IT7: 15, IT8: 22, f: -13, g: -5,  h: 0, k: 1, m: 6,  p: 15 },
+      { max: 18,  IT6: 11, IT7: 18, IT8: 27, f: -16, g: -6,  h: 0, k: 1, m: 7,  p: 18 },
+      { max: 30,  IT6: 13, IT7: 21, IT8: 33, f: -20, g: -7,  h: 0, k: 2, m: 8,  p: 22 },
+      { max: 50,  IT6: 16, IT7: 25, IT8: 39, f: -25, g: -9,  h: 0, k: 2, m: 9,  p: 26 },
+      { max: 80,  IT6: 19, IT7: 30, IT8: 46, f: -30, g: -10, h: 0, k: 2, m: 11, p: 32 },
+      { max: 120, IT6: 22, IT7: 35, IT8: 54, f: -36, g: -12, h: 0, k: 3, m: 13, p: 37 }
+    ];
+
+    function fmtMm(um) {
+      const val = (um / 1000).toFixed(3);
+      return um > 0 ? `+${val}` : (um === 0 ? '0.000' : val);
+    }
+
+    function calcTolerance() {
+      const d = parseFloat(document.getElementById('tol-dia').value) || 25;
+      const holeBand = document.getElementById('hole-band').value;
+      const shaftBand = document.getElementById('shaft-band').value;
+      const row = ISO_TABLE.find(r => d <= r.max) || ISO_TABLE[ISO_TABLE.length - 1];
+
+      const hUpper = holeBand === 'H7' ? row.IT7 : row.IT8;
+      const hLower = 0;
+
+      const sGrade = shaftBand === 'f7' ? row.IT7 : row.IT6;
+      const letter = shaftBand[0];
+      let sUpper, sLower;
+      if (['f', 'g', 'h'].includes(letter)) {
+        sUpper = row[letter];
+        sLower = sUpper - sGrade;
+      } else {
+        sLower = row[letter];
+        sUpper = sLower + sGrade;
+      }
+
+      const maxClearance = hUpper - sLower; // 正值為餘隙
+      const minClearance = hLower - sUpper; // 負值為干涉
+
+      const typeEl = document.getElementById('fit-result-type');
+      if (minClearance >= 0) {
+        typeEl.textContent = '餘隙配合 (Clearance Fit)';
+        typeEl.style.color = 'var(--green)';
+      } else if (maxClearance <= 0) {
+        typeEl.textContent = '干涉配合 (Interference Fit)';
+        typeEl.style.color = 'var(--red)';
+      } else {
+        typeEl.textContent = '過渡配合 (Transition Fit)';
+        typeEl.style.color = 'var(--amber)';
+      }
+
+      document.getElementById('hole-dev').textContent = `${fmtMm(hUpper)} / ${fmtMm(hLower)} mm`;
+      document.getElementById('shaft-dev').textContent = `${fmtMm(sUpper)} / ${fmtMm(sLower)} mm`;
+      document.getElementById('fit-max').textContent = `${fmtMm(maxClearance)} mm`;
+      document.getElementById('fit-min').textContent = `${fmtMm(minClearance)} mm`;
+    }
+
+    function setDia(val) {
+      document.getElementById('tol-dia').value = val;
+      calcTolerance();
+    }
+
+    // 4. 切削計算
+    function calcCutting() {
+      const d = parseFloat(document.getElementById('cut-d').value) || 10;
+      const vc = parseFloat(document.getElementById('cut-vc').value) || 120;
+      const z = parseFloat(document.getElementById('cut-z').value) || 4;
+      const fz = parseFloat(document.getElementById('cut-fz').value) || 0.05;
+      const rpm = Math.round((1000 * vc) / (Math.PI * d));
+      const feed = Math.round(rpm * z * fz);
+      document.getElementById('res-rpm').textContent = `${rpm.toLocaleString()} RPM`;
+      document.getElementById('res-feed').textContent = `${feed.toLocaleString()} mm/min`;
+    }
+
+    function setMat(vc, fz) {
+      document.getElementById('cut-vc').value = vc;
+      document.getElementById('cut-fz').value = fz;
+      calcCutting();
+    }
+
+    // 5. 分頁切換
+    function switchTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // 初始化事件與畫面
+    ['tol-dia', 'hole-band', 'shaft-band'].forEach(id =>
+      document.getElementById(id).addEventListener('input', calcTolerance)
+    );
+    ['cut-d', 'cut-vc', 'cut-z', 'cut-fz'].forEach(id =>
+      document.getElementById(id).addEventListener('input', calcCutting)
+    );
+    selectFastener('M8');
+    calcTolerance();
+    calcCutting();
+  </script>
+</body>
+</html>
